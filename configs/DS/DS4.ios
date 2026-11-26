@@ -1,0 +1,201 @@
+enable
+configure terminal
+hostname DS4
+no ip domain lookup
+banner motd #Unauthorized access is prohibited and prosecuted.#
+
+username adminTPE14 privilege 15 secret 0 Tpe14_Adm!n2026
+enable secret 0 Tpe14_En@ble2026
+ip domain name acadenspy.lab
+crypto key generate rsa modulus 2048
+ip ssh version 2
+
+line console 0
+ password Tpe14_C0ns0le
+ logging synchronous
+ exec-timeout 0 0
+ login
+ exit
+
+line vty 0 4
+ logging synchronous
+ exec-timeout 0 0
+ login local
+ transport input ssh
+ exit
+
+access-list 10 permit 172.17.26.250
+snmp-server community Campus_LAN RO 10
+snmp-server location DS
+snmp-server contact julesdaroldb@gmail.com
+snmp-server host 172.17.26.250 version 2c Campus_LAN
+
+ip routing
+
+ip vrf ACAD
+ rd 30:31
+ exit
+
+vtp version 2
+vtp mode server
+vtp domain ACDENSPY
+vtp password Campus_2026
+
+vlan 30
+ name NATIF
+vlan 31
+ name MGMT
+vlan 32
+ name PARC
+vlan 44
+ name METEO
+vlan 45
+ name ACTURIAT
+vlan 46
+ name ICD
+vlan 47
+ name DATASCI
+ exit
+
+spanning-tree mode mst
+spanning-tree mst configuration
+ name TPE14_MST
+ revision 1
+ instance 1 vlan 30, 31, 32, 44, 45
+ instance 2 vlan 46, 47
+ exit
+spanning-tree mst 2 priority 4096
+spanning-tree mst 1 priority 8192
+
+interface Loopback0
+ description LOOPBACK_ROUTER-ID
+ ip address 1.0.0.4 255.255.255.255
+ no shutdown
+ exit
+
+interface Ethernet0/3
+ description DS4_INTERCO_CORE3
+ no switchport
+ ip address 172.17.0.25 255.255.255.252
+ no shutdown
+ exit
+
+interface Ethernet0/2
+ description DS4_INTERCO_CORE4
+ no switchport
+ ip address 172.17.0.29 255.255.255.252
+ no shutdown
+ exit
+
+interface range Ethernet1/0-1
+ description INTERCO_DS3_PAGP11
+ channel-protocol pagp
+ channel-group 11 mode desirable
+ no shutdown
+ exit
+interface Port-channel11
+ description PO11_DS4_to_DS3_TRUNK
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 30
+ switchport trunk allowed vlan 31,32,44,45,46,47
+ no shutdown
+ exit
+
+interface Ethernet0/0
+ description TRUNK_VERS_SW-ACC11
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 30
+ switchport trunk allowed vlan 31,44,45
+ no shutdown
+ exit
+
+interface Ethernet0/1
+ description TRUNK_VERS_SW-ACC12
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 30
+ switchport trunk allowed vlan 31,46,47
+ no shutdown
+ exit
+
+interface range Ethernet1/2-3
+ description PORT_NON_UTILISE
+ switchport mode access
+ switchport access vlan 32
+ shutdown
+ exit
+
+interface Vlan31
+ description SVI_MGMT_DS4
+ ip address 192.168.31.2 255.255.255.0
+ vrrp 31 ip 192.168.31.254
+ vrrp 31 priority 100
+ no shutdown
+ exit
+
+interface Vlan44
+ ip vrf forwarding ACAD
+ description SVI_METEO_DS4
+ ip address 192.168.44.2 255.255.255.0
+ vrrp 44 ip 192.168.44.254
+ vrrp 44 priority 100
+ ip helper-address global 172.17.25.250
+ no shutdown
+ exit
+
+interface Vlan45
+ ip vrf forwarding ACAD
+ description SVI_ACTURIAT_DS4
+ ip address 192.168.45.2 255.255.255.0
+ vrrp 45 ip 192.168.45.254
+ vrrp 45 priority 100
+ ip helper-address global 172.17.25.250
+ no shutdown
+ exit
+
+interface Vlan46
+ ip vrf forwarding ACAD
+ description SVI_ICD_DS4
+ ip address 192.168.46.2 255.255.255.0
+ vrrp 46 ip 192.168.46.254
+ vrrp 46 priority 150
+ vrrp 46 preempt
+ ip helper-address global 172.17.25.250
+ no shutdown
+ exit
+
+interface Vlan47
+ ip vrf forwarding ACAD
+ description SVI_DATASCI_DS4
+ ip address 192.168.47.2 255.255.255.0
+ vrrp 47 ip 192.168.47.254
+ vrrp 47 priority 150
+ vrrp 47 preempt
+ ip helper-address global 172.17.25.250
+ no shutdown
+ exit
+
+
+ip route vrf ACAD 0.0.0.0 0.0.0.0 172.17.0.30 global
+ip route vrf ACAD 0.0.0.0 0.0.0.0 172.17.0.26 global 10
+
+ip route 192.168.44.0 255.255.255.0 Vlan44
+ip route 192.168.45.0 255.255.255.0 Vlan45
+ip route 192.168.46.0 255.255.255.0 Vlan46
+ip route 192.168.47.0 255.255.255.0 Vlan47
+
+router eigrp 10
+ eigrp router-id 1.0.0.4
+ network 1.0.0.4 0.0.0.0
+ network 172.17.0.0 0.0.255.255
+ network 192.168.31.0 0.0.0.255
+ passive-interface default
+ no passive-interface Ethernet0/2
+ no passive-interface Ethernet0/3
+ redistribute static metric 1000000 10 255 1 1500
+ no auto-summary
+ exit
+
+do copy run start

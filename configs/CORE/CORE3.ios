@@ -1,0 +1,137 @@
+enable
+configure terminal
+hostname CORE3
+no ip domain lookup
+banner motd #Unauthorized access is prohibited and prosecuted.#
+
+username adminTPE14 privilege 15 secret 0 Tpe14_Adm!n2026
+enable secret 0 Tpe14_En@ble2026
+ip domain name acadenspy.lab
+crypto key generate rsa modulus 2048
+ip ssh version 2
+
+line console 0
+ password Tpe14_C0ns0le
+ logging synchronous
+ exec-timeout 0 0
+ login
+ exit
+
+line vty 0 4
+ logging synchronous
+ exec-timeout 0 0
+ login local
+ transport input ssh
+ exit
+
+access-list 10 permit 172.17.26.250
+snmp-server community Campus_LAN RO 10
+snmp-server location CORE
+snmp-server contact julesdaroldb@gmail.com
+snmp-server host 172.17.26.250 version 2c Campus_LAN
+
+ip routing
+ip vrf HN
+ rd 25:25
+ exit
+
+interface Loopback0
+ description LOOPBACK_ROUTER-ID
+ ip address 1.0.0.5 255.255.255.255
+ no shutdown
+ exit
+
+interface range Ethernet0/0-1
+ description INTERCO_CORE4_LACP12
+ no switchport
+ channel-protocol lacp
+ channel-group 12 mode active
+ no shutdown
+ exit
+interface Port-channel12
+ description PO12_CORE3_to_CORE4
+ no switchport
+ ip address 172.17.10.1 255.255.255.252
+ no shutdown
+ exit
+
+interface Ethernet0/2
+ description CORE3_INTERCO_DS1
+ no switchport
+ ip address 172.17.0.2 255.255.255.252
+ no shutdown
+ exit
+
+interface Ethernet0/3
+ description CORE3_INTERCO_DS2
+ no switchport
+ ip address 172.17.0.6 255.255.255.252
+ no shutdown
+ exit
+
+interface Ethernet1/1
+ description CORE3_INTERCO_DS3
+ no switchport
+ ip address 172.17.0.14 255.255.255.252
+ no shutdown
+ exit
+
+interface Ethernet1/0
+ description CORE3_INTERCO_DS4
+ no switchport
+ ip address 172.17.0.26 255.255.255.252
+ no shutdown
+ exit
+
+interface Ethernet1/2
+ description CORE3_INTERCO_R1
+ no switchport
+ ip address 12.12.10.1 255.255.255.240
+ no shutdown
+ exit
+
+interface Ethernet1/3
+ description CORE3_INTERCO_R2
+ no switchport
+ ip address 12.12.20.1 255.255.255.240
+ no shutdown
+ exit
+
+interface Ethernet2/0
+ description CORE3_VERS_WSVR_DHCP_VRF_HN
+ no switchport
+ ip vrf forwarding HN
+ ip address 172.17.25.254 255.255.255.0
+ no shutdown
+ exit
+
+vlan 32
+name parc
+exit
+
+interface range Ethernet2/1-3
+ description PORT_NON_UTILISE
+ switchport mode access
+ switchport access vlan 32
+ shutdown
+ exit
+
+
+ip route 172.17.25.0 255.255.255.0 Ethernet2/0 172.17.25.250
+
+
+ip route vrf HN 0.0.0.0 0.0.0.0 172.17.0.1 global
+ip route vrf HN 0.0.0.0 0.0.0.0 172.17.0.5 global 10
+
+router eigrp 10
+ eigrp router-id 1.0.0.5
+ network 1.0.0.5 0.0.0.0
+ network 12.12.10.0 0.0.0.15
+ network 12.12.20.0 0.0.0.15
+ network 172.17.0.0 0.0.255.255
+ passive-interface Loopback0
+ redistribute static metric 1000000 10 255 1 1500
+ no auto-summary
+ exit
+
+do copy run start
